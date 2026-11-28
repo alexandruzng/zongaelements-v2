@@ -171,6 +171,14 @@ textarea.input{height:110px;padding:14px 16px;font-family:var(--mono);font-size:
 .state i{width:7px;height:7px;border-radius:50%;background:currentColor}
 .state.locked{background:var(--amber-soft);color:var(--amber)}
 .state.ready{background:var(--green-soft);color:var(--green)}
+.state.gaveup{background:var(--red-soft);color:var(--red)}
+/* Rendirse */
+.giveup{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line, rgba(127,127,127,.25))}
+.giveup .p{margin:0 0 4px}
+.gu-wait{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px;border-radius:16px;background:var(--red-soft);color:var(--red);font-weight:700;font-size:14px;line-height:1.4}
+.gu-wait b{font-family:var(--display);font-size:34px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.btn.danger{background:var(--red);color:#fff}
+.btn.danger:disabled{opacity:.4}
 
 /* Lista */
 .list{display:flex;flex-direction:column;gap:10px}
@@ -333,6 +341,21 @@ details.about a{color:var(--accent)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>
           Ver el código</button>
       </div>
+      <!-- Rendirse: solo antes de la fecha y si este navegador tiene la copia de rendición -->
+      <div class="giveup" id="gu" hidden>
+        <button class="link-btn" id="guStart" style="margin-top:0">Me rindo, quiero ver el código</button>
+        <div id="guAsk" hidden>
+          <p class="p">Si te rindes verás el código ahora y el bloqueo quedará marcado como <b>rendido</b>. Para seguir, escribe <b>me rindo</b>.</p>
+          <label class="field"><input class="input" id="guIn" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="me rindo"></label>
+          <button class="btn danger" id="guGo" disabled>Rendirme</button>
+          <button class="link-btn" id="guCancel">Mejor no, sigo aguantando</button>
+        </div>
+        <div id="guWait" hidden>
+          <div class="gu-wait"><b id="guSec">60</b><span>Piénsalo un minuto. Si cierras o cancelas, el código sigue bloqueado.</span></div>
+          <button class="btn" id="guStop">Cancelar, sigo aguantando</button>
+        </div>
+      </div>
+      <p class="p" id="guNone" style="font-size:13px;margin-top:16px" hidden>Este bloqueo no tiene opción de rendirse: se creó antes de que existiera o en otro navegador.</p>
       <div class="row">
         <button class="btn ghost" id="oCopyBtn">Copiar enlace</button>
         <button class="btn ghost" id="oDlBtn">Descargar .txt</button>
@@ -348,6 +371,7 @@ details.about a{color:var(--accent)}
       <li>La llave para descifrarlo es la firma de esa ronda, que <b>no existe hasta la fecha elegida</b>. No hay contraseña maestra ni nada guardado en ningún servidor: tampoco el dueño de la web puede abrirlo antes.</li>
       <li>Cambiar la hora del móvil no sirve: lo que manda es la ronda publicada por drand.</li>
       <li>Aquí solo se guarda el texto <b>cifrado</b> (en este navegador, en el enlace y en tu .txt). Si borras todo y no tienes copia, el código se pierde.</li>
+      <li><b>Rendirse:</b> al crear un bloqueo, este navegador guarda además una copia de rendición cifrada con una llave que solo existe en él. Sirve para el botón «Me rindo» (escribir «me rindo» y esperar 1 minuto). El enlace y el .txt no la llevan: desde otro dispositivo no se puede rendir.</li>
       <li>Si esta web desapareciera, tu .txt se puede abrir en la fecha con la herramienta oficial <a href="https://timevault.drand.love" target="_blank" rel="noopener">timevault.drand.love</a>.</li>
     </ul>
   </details>
@@ -362,11 +386,15 @@ details.about a{color:var(--accent)}
    - El código se genera, se muestra una vez y se cifra en el navegador.
    - Solo se guarda el texto CIFRADO: en localStorage, en el #fragmento del enlace y en el .txt.
    - El código en claro solo vive en la variable `secret` mientras se crea el bloqueo.
+   - Copia de rendición: el código cifrado con AES-GCM y una llave no exportable que vive
+     solo en el IndexedDB de este navegador. Solo se abre con «Me rindo» (+ 60 s de espera).
    ========================================================= */
 const CFG = {
   minMs: 60 * 60 * 1000,          // adelanto mínimo de la fecha de desbloqueo
   storeKey: "ze-candados",        // lista de bloqueos (solo texto cifrado)
-  defaultName: "Tiempo de uso"
+  defaultName: "Tiempo de uso",
+  giveUpWord: "me rindo",         // lo que hay que escribir para rendirse
+  giveUpWait: 60                  // segundos de espera antes de enseñar el código
 };
 
 const $ = s => document.querySelector(s);
@@ -434,9 +462,42 @@ const Store = {
     const old = list.find(x => x.body === it.body);
     if (old){ if (it.name && !old.name){ old.name = it.name; Store.save(list); } return old; }
     const rec = { body: it.body, round: it.round, unlockAt: it.unlockAt, name: it.name || "", created: Date.now() };
+    if (it.rescue) rec.rescue = it.rescue;
     list.push(rec); Store.save(list); return rec;
   },
-  remove(body){ Store.save(Store.all().filter(x => x.body !== body)); }
+  remove(body){ Store.save(Store.all().filter(x => x.body !== body)); },
+  patch(body, data){ const list = Store.all(), it = list.find(x => x.body === body); if (it){ Object.assign(it, data); Store.save(list); } return it; }
+};
+
+/* ---------- Copia de rendición ----------
+   La llave AES se crea una vez, no se puede exportar y se guarda en IndexedDB.
+   En localStorage solo queda { iv, ct }: sin esa llave de este navegador no sirve de nada. */
+const Rescue = {
+  db(){ return new Promise((ok, ko) => { const r = indexedDB.open("ze-candados", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); },
+  async key(){
+    const db = await Rescue.db();
+    const get = () => new Promise((ok, ko) => { const q = db.transaction("k").objectStore("k").get("aes"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
+    let k = await get();
+    if (!k){
+      k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      await new Promise((ok, ko) => { const t = db.transaction("k", "readwrite"); t.objectStore("k").put(k, "aes"); t.oncomplete = ok; t.onerror = () => ko(t.error); });
+    }
+    return k;
+  },
+  b64: u8 => btoa(String.fromCharCode(...u8)),
+  u8: b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)),
+  async seal(code){
+    try {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await Rescue.key(), new TextEncoder().encode(code));
+      return { iv: Rescue.b64(iv), ct: Rescue.b64(new Uint8Array(ct)) };
+    } catch(e){ return null; }      // navegador sin IndexedDB (p. ej. privado): bloqueo sin opción de rendirse
+  },
+  async open(r){
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: Rescue.u8(r.iv) }, await Rescue.key(), Rescue.u8(r.ct));
+    return new TextDecoder().decode(pt);
+  }
 };
 
 /* ---------- Pestañas / vistas ---------- */
@@ -555,14 +616,16 @@ $("#lockBtn").addEventListener("click", async () => {
     err("#err3", "No se pudo cifrar (¿sin conexión?). Tu código sigue aquí: pulsa otra vez «Confirmar y bloquear».");
     return;
   }
+  // Copia de rendición (solo en este navegador)
+  const rescue = await Rescue.seal(secret);
   // Cifrado correcto → el código en claro desaparece de la memoria y de la pantalla
   secret = null;
   $("#pinIn").value = ""; $("#codeBox").innerHTML = "";
   const body = armorToBody(armored);
   const name = $("#nameIn").value.trim() || CFG.defaultName;
-  lastCreated = Store.add({ body, round, unlockAt, name });
+  lastCreated = Store.add({ body, round, unlockAt, name, rescue });
   $("#nameIn").value = "";
-  $("#doneTxt").innerHTML = "Se podrá abrir el <b>" + fmtDate(unlockAt) + "</b>. Hasta entonces, nadie puede ver el código.";
+  $("#doneTxt").innerHTML = "Se podrá abrir el <b>" + fmtDate(unlockAt) + "</b>. Hasta entonces, nadie puede ver el código" + (rescue ? ", salvo que te rindas desde este navegador." : ".");
   $("#linkOut").value = linkFor(lastCreated);
   updateCount();
   show($("#s4"), false); focusCard($("#s5"));
@@ -636,8 +699,10 @@ function openLock(it){
   history.replaceState(null, "", "#t=" + it.body + (it.name ? "&n=" + encodeURIComponent(it.name) : ""));
   $("#oName").textContent = it.name || CFG.defaultName;
   $("#oDate").innerHTML = "Se abre el <b>" + fmtDate(it.unlockAt) + "</b>";
-  $("#oCode").innerHTML = ""; show($("#oCode"), false); err("#errO", "");
+  $("#oCode").innerHTML = ""; $("#oCode").classList.add("ok"); show($("#oCode"), false); err("#errO", "");
   show($("#openBtn"));
+  guReset();
+  if (it.gaveUp) showGaveUp();
   updateCount();
 }
 
@@ -651,10 +716,12 @@ function updateCount(){
   const l = left(current.unlockAt), ready = l.total === 0;
   $("#cD").textContent = l.d; $("#cH").textContent = pad(l.h); $("#cM").textContent = pad(l.m); $("#cS").textContent = pad(l.s);
   // Antes de la fecha: solo cuenta atrás, sin ningún botón para descifrar
-  show($("#oCount"), !ready); show($("#oReady"), ready);
+  const gave = !!current.gaveUp && !ready;
+  show($("#oCount"), !ready && !gave); show($("#oReady"), ready);
+  show($("#gu"), !ready && !gave && !!current.rescue); show($("#guNone"), !ready && !gave && !current.rescue);
   const st = $("#oState");
-  st.className = "state " + (ready ? "ready" : "locked");
-  st.lastElementChild.textContent = ready ? "Ya se puede abrir" : "Bloqueado";
+  st.className = "state " + (ready ? "ready" : gave ? "gaveup" : "locked");
+  st.lastElementChild.textContent = ready ? "Ya se puede abrir" : gave ? "Te rendiste" : "Bloqueado";
   $("#oArt").classList.toggle("open", ready);
   $("#oShackle").setAttribute("d", ready ? "M8 11V7a4 4 0 0 1 7.5-2" : "M8 11V7a4 4 0 0 1 8 0v4");
 }
@@ -680,6 +747,40 @@ $("#oDlBtn").addEventListener("click", () => download(current));
 $("#oDelBtn").addEventListener("click", () => {
   if (!confirm("¿Quitarlo de la lista de este navegador?\n\nSi no tienes guardado el enlace o el .txt, perderás el código para siempre.")) return;
   Store.remove(current.body); view("list"); toast("Quitado de la lista");
+});
+
+/* ---------- Rendirse ---------- */
+let guTimer = null;
+function guReset(){
+  clearInterval(guTimer); guTimer = null;
+  show($("#guStart")); show($("#guAsk"), false); show($("#guWait"), false);
+  $("#guIn").value = ""; $("#guGo").disabled = true;
+}
+async function showGaveUp(){
+  try {
+    paintCode($("#oCode"), await Rescue.open(current.rescue));
+    $("#oCode").classList.remove("ok"); show($("#oCode"));
+    $("#oCount").after($("#oCode"));
+  } catch(e){ err("#errO", "No se pudo abrir la copia de rendición en este navegador."); }
+}
+$("#guStart").addEventListener("click", () => { show($("#guStart"), false); show($("#guAsk")); $("#guIn").focus(); });
+$("#guCancel").addEventListener("click", guReset);
+$("#guIn").addEventListener("input", e => { $("#guGo").disabled = e.target.value.trim().toLowerCase() !== CFG.giveUpWord; });
+$("#guIn").addEventListener("keydown", e => { if (e.key === "Enter" && !$("#guGo").disabled) $("#guGo").click(); });
+$("#guStop").addEventListener("click", () => { guReset(); toast("Bien. Sigue bloqueado"); });
+$("#guGo").addEventListener("click", () => {
+  const it = current; let n = CFG.giveUpWait;
+  show($("#guAsk"), false); show($("#guWait")); $("#guSec").textContent = n;
+  guTimer = setInterval(async () => {
+    if (current !== it || $("#vOpen").hidden){ guReset(); return; }   // si sales, se cancela
+    $("#guSec").textContent = --n;
+    if (n > 0) return;
+    clearInterval(guTimer); guTimer = null;
+    current = Store.patch(it.body, { gaveUp: Date.now() }) || Object.assign(it, { gaveUp: Date.now() });
+    show($("#gu"), false);
+    await showGaveUp();
+    updateCount();
+  }, 1000);
 });
 
 /* Pegar / elegir copia */

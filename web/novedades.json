@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-11-28-bloqueo-rendirse",
+    "date": "2026-11-28",
+    "type": "mejora",
+    "title": {
+      "es": "Bloqueo temporal: opción de rendirse",
+      "en": "Time Lock: option to give up",
+      "ro": "Blocare temporară: opțiunea de a renunța"
+    },
+    "items": {
+      "es": [
+        "Nuevo botón «Me rindo» en los bloqueos: escribes «me rindo», esperas 1 minuto y ves el código. El bloqueo queda marcado como rendido.",
+        "Solo funciona en el navegador donde creaste el bloqueo y en los bloqueos nuevos. Desde el enlace o el .txt sigue sin poder abrirse antes de tiempo."
+      ],
+      "en": [
+        "New «Me rindo» (I give up) button on locks: type it, wait 1 minute and see the code. The lock is marked as given up.",
+        "It only works in the browser where you created the lock, and only for new locks. The link and .txt still can't be opened early."
+      ],
+      "ro": [
+        "Buton nou «Me rindo» (renunț) la blocări: îl scrii, aștepți 1 minut și vezi codul. Blocarea rămâne marcată ca abandonată.",
+        "Funcționează doar în browserul în care ai creat blocarea și doar pentru blocările noi. Linkul și .txt-ul tot nu pot fi deschise înainte de termen."
+      ]
+    }
+  },
+  {
     "id": "2026-11-19-calidad-visual",
     "date": "2026-11-19",
     "type": "mejora",
