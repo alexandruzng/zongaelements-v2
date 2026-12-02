@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../js/calidad.js"></script>
+<title>Conecta tu Claude · ZongaElements</title>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#09090B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Syne:wght@800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1F4FF; --card:#FFFFFF; --fg:#17161C; --muted:#636777; --line:rgba(23,22,28,.12); --line-2:rgba(23,22,28,.22);
+  --sh:#17161C; --accent:#2F5BFF; --accent-soft:rgba(47,91,255,.12); --green:#22C55E; --yellow:#FFC83D; --red:#E5483C; --shadow:6px 6px 0 var(--sh);
+  --display:"Bricolage Grotesque",sans-serif; --logo:"Syne",sans-serif; --body:"Manrope",sans-serif; --mono:"JetBrains Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --bg:#11131C; --card:#22263A; --fg:#F2F4FF; --muted:#9EA3B8; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.16); --sh:#000; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#11131C; --card:#22263A; --fg:#F2F4FF; --muted:#9EA3B8; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.16); --sh:#000; color-scheme:dark; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+a{color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto;padding:18px 18px 0}
+.logo{font-family:var(--logo);font-size:19px;letter-spacing:-.03em;text-decoration:none}
+.logo span{color:var(--accent)}
+main{max-width:720px;margin:0 auto;padding:28px 18px 70px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(36px,10vw,64px);line-height:.98;letter-spacing:-.045em;overflow-wrap:anywhere}
+.lead{color:var(--muted);font-size:17px;margin-top:14px;max-width:52ch}
+.link{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 26px}
+.node{width:72px;height:72px;border-radius:22px;border:2.5px solid #17161C;box-shadow:4px 4px 0 var(--sh);display:grid;place-items:center;font-family:var(--logo);font-size:30px;color:#fff;flex:none}
+.node.c{background:#D97757}.node.z{background:var(--accent)}
+.wire{flex:0 1 110px;height:4px;background:repeating-linear-gradient(90deg,var(--fg) 0 10px,transparent 10px 18px);animation:run .8s linear infinite}
+@keyframes run{to{background-position:18px 0}}
+.card{background:var(--card);border:2.5px solid #17161C;border-radius:24px;box-shadow:var(--shadow);padding:22px 20px;margin-top:22px}
+.card h2{font-family:var(--display);font-size:22px;letter-spacing:-.03em;margin-bottom:12px}
+.k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+ul,ol{list-style:none;display:grid;gap:10px}
+li{display:flex;gap:12px;align-items:flex-start}
+li::before{content:"✓";flex:none;width:24px;height:24px;border-radius:8px;background:var(--green);color:#17161C;font-weight:800;display:grid;place-items:center;font-size:13px}
+ul.no li::before{content:"✕";background:var(--red);color:#fff}
+ol{counter-reset:s}
+ol li::before{counter-increment:s;content:counter(s);background:var(--yellow)}
+.dest{margin-top:16px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line-2);font-size:14px;overflow-wrap:anywhere}
+.dest b{display:block;font-size:17px}
+.warn{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--yellow);color:#17161C;font-weight:700;font-size:14px}
+.sure{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:600;cursor:pointer}
+.sure input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#17161C}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.btn{flex:1 1 180px;min-height:56px;padding:0 22px;border-radius:100px;border:2.5px solid #17161C;font-weight:800;font-size:16px;box-shadow:4px 4px 0 var(--sh);transition:transform .2s,box-shadow .2s;background:var(--card)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh)}
+.btn.main{background:var(--accent);color:#fff}
+.btn.sm{flex:0 0 auto;min-height:44px;font-size:14px;padding:0 18px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.url{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.url code{flex:1 1 240px;min-width:0;font-family:var(--mono);font-size:13px;padding:13px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line-2);overflow-wrap:anywhere;user-select:all}
+.say{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.say p{padding:11px 15px;border-radius:18px 18px 18px 4px;background:var(--accent-soft);font-weight:600;font-size:15px}
+.app{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.back{display:inline-block;margin-top:28px;font-weight:700;color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.wire{animation:none}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="../">Zonga<span>Elements</span></a><div id="acc"></div></header>
+<main id="app" aria-live="polite"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
+<script src="../js/config.js?v=3"></script>
+<script src="../js/cuenta.js?v=4"></script>
+<script>
+(async () => {
+  const TX = {
+    es: { title:"Conecta tu Claude", lead:"Apunta gastos, ingresos y las cifras de tus productos hablando con Claude. Todo aparece aquí, en tu cuenta.",
+      ask:"{a} quiere entrar en tu cuenta", askP:"Has iniciado sesión como {e}.", canT:"Podrá", can:["Ver, apuntar, corregir y borrar movimientos en Finanzas","Ver y cambiar el Calendario de Beneficio, y crear productos y categorías"],
+      cantT:"La conexión no le da", cant:["Planificador, hábitos ni pedidos","Tus copias de seguridad ni tus avisos"], dest:"La respuesta se enviará a", warn:"Esta dirección no es de Claude. Permite solo si sabes qué aplicación es.", sure:"Entiendo que esta app no es Claude y confío en ella", only:"Acepta solo si acabas de iniciar esta conexión tú.", allow:"Permitir", deny:"Cancelar",
+      howT:"Cómo conectarlo", how:["En Claude abre Ajustes → Conectores → Añadir conector personalizado","Ponle de nombre ZongaElements y pega esta dirección","Pulsa Conectar, inicia sesión aquí y toca Permitir"], copy:"Copiar", copied:"¡Copiada!",
+      sayT:"Prueba a decirle", say:["«Apunta 45 € de gasto en publicidad hoy»","«¿Cuánto he gastado este mes y en qué?»","«Ayer en mi producto: 120 € de anuncios, 340 € de ingresos y 9 pedidos»"],
+      appsT:"Aplicaciones conectadas", none:"Todavía no hay ninguna.", revoke:"Desconectar", confirm:"¿Desconectar {a}? Dejará de tener acceso a tu cuenta.", appsErr:"No se pudo cargar la lista.",
+      err:"No se pudo completar la conexión. Vuelve a Claude y pulsa Conectar otra vez.", loading:"Cargando…", back:"← Volver al inicio" },
+    en: { title:"Connect your Claude", lead:"Log expenses, income and product numbers just by talking to Claude. Everything shows up here, in your account.",
+      ask:"{a} wants to access your account", askP:"Signed in as {e}.", canT:"It will be able to", can:["View, add, edit and delete entries in Finances","View and change the Profit Calendar, and create products and categories"],
+      cantT:"This connection does not give it", cant:["Planner, habits or orders","Your backups or notifications"], dest:"The response will be sent to", warn:"This address is not Claude's. Only allow if you know which app it is.", sure:"I understand this app is not Claude and I trust it", only:"Only accept if you just started this connection yourself.", allow:"Allow", deny:"Cancel",
+      howT:"How to connect", how:["In Claude open Settings → Connectors → Add custom connector","Name it ZongaElements and paste this address","Press Connect, sign in here and tap Allow"], copy:"Copy", copied:"Copied!",
+      sayT:"Try saying", say:["“Log a €45 advertising expense today”","“How much did I spend this month, and on what?”","“Yesterday on my product: €120 ads, €340 revenue and 9 orders”"],
+      appsT:"Connected apps", none:"None yet.", revoke:"Disconnect", confirm:"Disconnect {a}? It will lose access to your account.", appsErr:"Couldn't load the list.",
+      err:"The connection couldn't be completed. Go back to Claude and press Connect again.", loading:"Loading…", back:"← Back to home" },
+    ro: { title:"Conectează-ți Claude", lead:"Notează cheltuieli, venituri și cifrele produselor vorbind cu Claude. Totul apare aici, în contul tău.",
+      ask:"{a} vrea acces la contul tău", askP:"Autentificat ca {e}.", canT:"Va putea", can:["Să vadă, adauge, modifice și șteargă mișcări în Finanțe","Să vadă și să modifice Calendarul profitului și să creeze produse și categorii"],
+      cantT:"Conexiunea nu îi dă", cant:["Planificatorul, obiceiurile sau comenzile","Copiile de siguranță sau notificările"], dest:"Răspunsul va fi trimis la", warn:"Această adresă nu este a lui Claude. Permite doar dacă știi ce aplicație este.", sure:"Înțeleg că această aplicație nu este Claude și am încredere în ea", only:"Acceptă doar dacă tocmai ai pornit tu conexiunea.", allow:"Permite", deny:"Anulează",
+      howT:"Cum te conectezi", how:["În Claude deschide Setări → Conectori → Adaugă conector personalizat","Numește-l ZongaElements și lipește această adresă","Apasă Conectare, autentifică-te aici și apasă Permite"], copy:"Copiază", copied:"Copiată!",
+      sayT:"Încearcă să-i spui", say:["„Notează azi o cheltuială de 45 € pe reclame”","„Cât am cheltuit luna asta și pe ce?”","„Ieri la produsul meu: 120 € reclame, 340 € încasări și 9 comenzi”"],
+      appsT:"Aplicații conectate", none:"Încă niciuna.", revoke:"Deconectează", confirm:"Deconectezi {a}? Nu va mai avea acces la cont.", appsErr:"Lista nu s-a putut încărca.",
+      err:"Conexiunea nu s-a putut finaliza. Întoarce-te în Claude și apasă Conectare din nou.", loading:"Se încarcă…", back:"← Înapoi acasă" }
+  };
+  let lang = "es"; try { lang = localStorage.getItem("ze-lang") || "es"; } catch (e) {}
+  const T = TX[lang] || TX.es;
+  document.documentElement.lang = TX[lang] ? lang : "es";
+  document.title = T.title + " · ZongaElements";
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const fill = (s, k, v) => s.replace(`{${k}}`, () => v);
+  const list = (items, cls = "", tag = "ul") => `<${tag} class="${cls}">${items.map(i => `<li><span>${esc(i)}</span></li>`).join("")}</${tag}>`;
+  const art = '<div class="link" aria-hidden="true"><div class="node c">✳</div><div class="wire"></div><div class="node z">Z</div></div>';
+
+  /* el inicio de sesión (sobre todo con Google) vuelve sin parámetros: se guarda la petición */
+  const KEY = "ze-oauth-req";
+  const q = new URLSearchParams(location.search);
+  let authId = q.get("authorization_id");
+  try {
+    if (authId) sessionStorage.setItem(KEY, JSON.stringify({ id: authId, at: Date.now() }));
+    else {
+      const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (saved && Date.now() - saved.at < 15 * 60e3) authId = saved.id; else sessionStorage.removeItem(KEY);
+    }
+  } catch (e) {}
+  const done = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} };
+
+  app.innerHTML = `<p class="muted">${T.loading}</p>`;
+  const user = await ZE.requireUser();
+  if (ZE.mountAccount) ZE.mountAccount(document.getElementById("acc"));
+  const oauth = ZE.client && ZE.client.auth.oauth;
+
+  const broken = () => { done(); app.innerHTML = `${art}<h1>${T.title}</h1><div class="card"><p>${T.err}</p></div><a class="back" href="conectar.html">${T.back}</a>`; };
+
+  async function consent(){
+    const { data, error } = await oauth.getAuthorizationDetails(authId);
+    if (error || !data) return broken();
+    if (!data.authorization_id){ done(); location.replace(data.redirect_url); return; }
+    const name = data.client?.name || "App";
+    let host = "", trusted = false;
+    try {
+      const u = new URL(data.redirect_uri || data.redirect_url);
+      host = u.host || u.protocol;
+      trusted = (u.protocol === "https:" && /(^|\.)(claude\.ai|claude\.com)$/.test(u.hostname)) || ["localhost", "127.0.0.1"].includes(u.hostname);
+    } catch (e) {}
+    app.innerHTML = `${art}<h1>${esc(fill(T.ask, "a", name))}</h1><p class="lead">${esc(fill(T.askP, "e", data.user?.email || user?.email || ""))}</p>
+      <div class="card"><h2>${T.canT}</h2>${list(T.can)}</div>
+      <div class="card"><h2>${T.cantT}</h2>${list(T.cant, "no")}
+        <div class="dest"><span class="k">${T.dest}</span><b>${esc(host || "?")}</b></div>
+        ${trusted ? "" : `<div class="warn">${T.warn}<label class="sure"><input type="checkbox" data-sure> ${T.sure}</label></div>`}
+        <p class="muted" style="margin-top:14px">${T.only}</p>
+        <div class="btns"><button class="btn" data-no>${T.deny}</button><button class="btn main" data-yes>${T.allow}</button></div></div>`;
+    const answer = async ok => {
+      app.querySelectorAll(".btn").forEach(b => b.disabled = true);
+      const r = await (ok ? oauth.approveAuthorization(authId, { skipBrowserRedirect: true }) : oauth.denyAuthorization(authId, { skipBrowserRedirect: true }));
+      if (r.error || !r.data?.redirect_url) return broken();
+      done(); location.replace(r.data.redirect_url);
+    };
+    const yes = app.querySelector("[data-yes]"), sure = app.querySelector("[data-sure]");
+    if (sure){ yes.disabled = true; sure.onchange = () => yes.disabled = !sure.checked; }
+    yes.onclick = () => answer(true);
+    app.querySelector("[data-no]").onclick = () => answer(false);
+  }
+
+  function guide(){
+    const url = `${window.ZE_CONFIG.url}/functions/v1/mcp`;
+    app.innerHTML = `${art}<h1>${T.title}</h1><p class="lead">${T.lead}</p>
+      <div class="card"><h2>${T.howT}</h2>${list(T.how, "", "ol")}<div class="url"><code>${esc(url)}</code><button class="btn main sm" data-copy>${T.copy}</button></div></div>
+      <div class="card"><h2>${T.sayT}</h2><div class="say">${T.say.map(s => `<p>${esc(s)}</p>`).join("")}</div></div>
+      <div class="card"><h2>${T.appsT}</h2><div id="apps"><p class="muted">${T.loading}</p></div></div>
+      <a class="back" href="../">${T.back}</a>`;
+    const b = app.querySelector("[data-copy]");
+    b.onclick = async () => { try { await navigator.clipboard.writeText(url); b.textContent = T.copied; setTimeout(() => b.textContent = T.copy, 1800); } catch (e) {} };
+    apps();
+  }
+
+  async function apps(){
+    const box = document.getElementById("apps");
+    let res = null; try { res = await oauth.listGrants(); } catch (e) {}
+    if (!res || res.error){ box.innerHTML = `<p class="muted">${T.appsErr}</p>`; return; }
+    const g = res.data || [];
+    box.innerHTML = g.length ? g.map((x, i) => `<div class="app"><b>${esc(x.client?.name || "App")}</b><button class="btn sm" data-i="${i}">${T.revoke}</button></div>`).join("") : `<p class="muted">${T.none}</p>`;
+    box.querySelectorAll("[data-i]").forEach(btn => btn.onclick = async () => {
+      const c = g[+btn.dataset.i].client;
+      if (!confirm(fill(T.confirm, "a", c.name || "App"))) return;
+      btn.disabled = true;
+      await oauth.revokeGrant({ clientId: c.id });
+      apps();
+    });
+  }
+
+  if (!oauth) return broken();
+  try { authId ? await consent() : guide(); } catch (e) { broken(); }
+})();
+</script>
+</body>
+</html>

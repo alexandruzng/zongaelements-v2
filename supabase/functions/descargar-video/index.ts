@@ -42,6 +42,11 @@ type Info = {
 async function userOk(req: Request) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return false;
+  // las apps conectadas por OAuth (MCP) no pueden usar el descargador
+  try {
+    const p = auth.slice(7).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    if (JSON.parse(atob(p + "=".repeat((4 - p.length % 4) % 4))).client_id) return false;
+  } catch { return false; }
   const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
     headers: { authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") || "" },
   });
